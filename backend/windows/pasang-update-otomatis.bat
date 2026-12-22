@@ -17,14 +17,21 @@ net session >nul 2>nul || (
   exit /b 1
 )
 
-cd /d "%~dp0.."
-set "ROOT=%CD%"
-if not exist "%ROOT%\pocketbase.exe" (
-  echo [X] pocketbase.exe tidak ditemukan di %ROOT%
-  echo     Taruh file ini di folder "windows" milik PALORA, mis. C:\PALORA\windows
+REM Cari folder PALORA sendiri (file ini boleh dijalankan dari mana saja, mis. Downloads / flashdisk):
+REM 1) folder induk file ini  2) pocketbase.exe yang sedang jalan  3) C:\PALORA, D:\PALORA, Desktop\PALORA, Documents\PALORA
+REM (tanpa menyisir isi folder: di beberapa PC itu butuh menit-menit)
+set "ROOT="
+REM %%~fI = path lengkap; jangan pakai %CD% di dalam ( ) karena dibaca sebelum cd dijalankan
+if exist "%~dp0..\pocketbase.exe" for %%I in ("%~dp0..") do set "ROOT=%%~fI"
+if not defined ROOT for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$p = Get-Process pocketbase -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Path; if (-not $p) { $p = 'C:\PALORA','D:\PALORA',\"$env:USERPROFILE\Desktop\PALORA\",\"$env:USERPROFILE\Documents\PALORA\",'C:\Users\Public\Desktop\PALORA' | ForEach-Object { Join-Path $_ 'pocketbase.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1 }; if ($p) { Split-Path $p -Parent }"`) do set "ROOT=%%P"
+if not defined ROOT (
+  echo [X] Folder PALORA tidak ketemu di PC ini.
+  echo     Pindahkan file ini ke folder "windows" di dalam folder PALORA, lalu jalankan lagi.
   pause
   exit /b 1
 )
+if not exist "%ROOT%\windows" mkdir "%ROOT%\windows"
+echo [OK] Folder PALORA: %ROOT%
 
 echo [..] Mengunduh skrip update terbaru dari GitHub...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/ardians45/palora/main/backend/windows/update-palora.ps1' -OutFile '%ROOT%\windows\update-palora.ps1'" || (
