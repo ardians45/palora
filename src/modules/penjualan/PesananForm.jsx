@@ -245,9 +245,11 @@ function Form({ existing }) {
       <Panel
         title="Barang"
         actions={
-          <Button variant={form.items.length ? undefined : 'primary'} icon={LayoutGrid} onClick={() => setPicking(true)}>
-            Pilih dari Katalog
-          </Button>
+          form.items.length > 0 && (
+            <Button icon={LayoutGrid} onClick={() => setPicking(true)}>
+              Pilih dari Katalog
+            </Button>
+          )
         }
       >
         {form.items.length === 0 && (

@@ -21,7 +21,7 @@ export function searchProducts(products, query, limit = 30) {
   return scored.sort((a, b) => a[0] - b[0]).slice(0, limit).map((x) => x[1]);
 }
 
-export function ProductCombo({ products, value, onPick, inputRef, placeholder = 'Ketik kode / nama barang', autoFocus, onKeyDownExtra }) {
+export function ProductCombo({ products, value, onPick, inputRef, placeholder = 'Ketik kode / nama barang', autoFocus, onKeyDownExtra, id, label }) {
   const [text, setText] = useState(null); // null = tampilkan value
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -37,6 +37,8 @@ export function ProductCombo({ products, value, onPick, inputRef, placeholder = 
     <div className="combo">
       <input
         ref={inputRef}
+        id={id}
+        aria-label={label}
         className="cell"
         value={text ?? value ?? ''}
         placeholder={placeholder}
@@ -197,7 +199,7 @@ export default function LineItems({
   return (
     <div>
       <div className="table-wrap auto-h">
-        <table className="lines">
+        <table className="lines items">
           <thead>
             <tr>
               <th className="col-no">No</th>
@@ -218,8 +220,8 @@ export default function LineItems({
               const lowStock = showStock && p && qty > p.stock;
               return (
                 <tr key={i} className={isBlank ? 'empty-row' : ''}>
-                  <td className="muted">{isBlank ? '' : i + 1}</td>
-                  <td>
+                  <td className="muted c-no">{isBlank ? '' : i + 1}</td>
+                  <td className="c-name">
                     {readOnly ? (
                       <span>
                         <span className="mono muted">{it.productCode}</span> {it.name}
@@ -231,19 +233,23 @@ export default function LineItems({
                         onPick={(prod) => pickProduct(i, prod)}
                         inputRef={(el) => (refs.current[`${i}-product`] = el)}
                         placeholder={isBlank ? placeholder : ''}
+                        label={`Barang baris ${i + 1}`}
                       />
                     )}
+                    {/* input tidak bisa melipat teks: di HP nama lengkap diulang di bawahnya */}
+                    {!readOnly && !isBlank && it.name.length > 22 && <div className="only-hp">{it.name}</div>}
                   </td>
                   {showSize && (
-                    <td>{readOnly ? it.size : <input className="cell" value={it.size || ''} onChange={(e) => update(i, { size: e.target.value })} disabled={isBlank} />}</td>
+                    <td className="c-size" data-label={readOnly && !it.size ? undefined : 'Ukuran'}>{readOnly ? it.size : <input className="cell" aria-label={`Ukuran baris ${i + 1}`} value={it.size || ''} onChange={(e) => update(i, { size: e.target.value })} disabled={isBlank} />}</td>
                   )}
-                  <td>{readOnly ? it.color : <input className="cell" value={it.color || ''} onChange={(e) => update(i, { color: e.target.value })} disabled={isBlank} />}</td>
-                  <td className="right">
+                  <td className="c-color" data-label={readOnly && !it.color ? undefined : 'Warna'}>{readOnly ? it.color : <input className="cell" aria-label={`Warna baris ${i + 1}`} value={it.color || ''} onChange={(e) => update(i, { color: e.target.value })} disabled={isBlank} />}</td>
+                  <td className="right c-qty" data-label="Qty">
                     {readOnly ? (
                       num(it.qty)
                     ) : (
                       <>
                         <NumCell
+                          label={`Qty baris ${i + 1}`}
                           value={it.qty}
                           onChange={(v) => update(i, { qty: v })}
                           onEnter={() => focus(i, 'price')}
@@ -258,11 +264,12 @@ export default function LineItems({
                       </>
                     )}
                   </td>
-                  <td className="right">
+                  <td className="right c-price" data-label="Harga">
                     {readOnly ? (
                       num(it.price)
                     ) : (
                       <NumCell
+                        label={`Harga baris ${i + 1}`}
                         value={it.price}
                         onChange={(v) => update(i, { price: v })}
                         onEnter={() => focus(i + 1, 'product')}
@@ -270,9 +277,9 @@ export default function LineItems({
                       />
                     )}
                   </td>
-                  <td className="right num">{isBlank ? '' : num(qty * (Number(it.price) || 0))}</td>
+                  <td className="right num c-total" data-label="Jumlah">{isBlank ? '' : num(qty * (Number(it.price) || 0))}</td>
                   {!readOnly && (
-                    <td>
+                    <td className="c-del">
                       {!isBlank && (
                         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => remove(i)} aria-label={`Hapus baris ${i + 1}`}>
                           <Trash2 size={15} />

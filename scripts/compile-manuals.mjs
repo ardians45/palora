@@ -130,7 +130,7 @@ async function main() {
     moduleName: 'Seluruh Modul Terpadu (Full System ERP Suite)',
     roleList: ['Owner', 'Gudang', 'Finance'],
     version: '2.0',
-    summary: 'Buku panduan induk komprehensif yang memuat seluruh modul operasional sistem PALORA untuk PT Paletindo Prakarsa Unggul, mulai dari pengadaan pabrik, manajemen stok 451+ produk, penjualan B2B, kasir walk-in, pengiriman surat jalan, keuangan piutang/hutang, arsip digital, hingga administrasi sistem.',
+    summary: 'Buku panduan induk komprehensif yang memuat seluruh modul operasional sistem PALORA untuk PT Paletindo Prakarsa Unggul, mulai dari pengadaan pabrik, manajemen stok dan produksi, penjualan B2B, kasir walk-in, pengiriman surat jalan, keuangan piutang/hutang, arsip digital, hingga administrasi sistem.',
     contentHtml: combinedContentHtml,
   };
 

@@ -7,7 +7,7 @@ import { action, useRecord, useRecords } from '../../lib/data';
 import { href, navigate, replaceQuery, useRoute } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, dateTime, num, parseNum, today } from '../../lib/format';
-import { Button, DescList, Empty, ErrorBox, Field, Input, LinkButton, Loading, PageHeader, Select, Textarea } from '../../ui/core';
+import { Button, DescList, Empty, ErrorBox, Field, Input, LinkButton, Loading, PageHeader, Select, Textarea, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import { useConfirm, useToast } from '../../ui/feedback';
 
@@ -37,7 +37,7 @@ export function OpnameList() {
           { key: 'scope', label: 'Cakupan' },
           { key: 'lines', label: 'Dihitung', align: 'right', value: (s) => (s.lines || []).length },
           { key: 'adjusted_count', label: 'Ada selisih', align: 'right' },
-          { key: 'created_by', label: 'Petugas' },
+          { key: 'created_by', label: 'Petugas', render: (s) => who(s.created_by) },
         ]}
       />
     </>

@@ -8,7 +8,7 @@ import { href, navigate, replaceQuery, useRoute } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, num, rp, today, waLink } from '../../lib/format';
 import { PO_STATUS, PO_STEPS } from '../../lib/status';
-import { Badge, Button, DescList, Empty, ErrorBox, Field, FilePick, Input, LinkButton, Loading, PageHeader, Panel, Select, StatusBadge, Steps, Tabs, Textarea } from '../../ui/core';
+import { Badge, Button, DescList, Empty, ErrorBox, Field, FilePick, Input, LinkButton, Loading, PageHeader, Panel, Select, StatusBadge, Steps, Tabs, Textarea, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import DateRange from '../../ui/DateRange';
 import ProductPicker, { sameMaker } from '../../ui/ProductPicker';
@@ -272,9 +272,11 @@ function POFormInner({ existing }) {
       <Panel
         title="Barang"
         actions={
-          <Button variant={f.items.length ? undefined : 'primary'} icon={LayoutGrid} onClick={() => setPicking(true)}>
-            Pilih dari Katalog
-          </Button>
+          f.items.length > 0 && (
+            <Button icon={LayoutGrid} onClick={() => setPicking(true)}>
+              Pilih dari Katalog
+            </Button>
+          )
         }
       >
         {f.items.length === 0 && (
@@ -531,7 +533,6 @@ export function PODoc({ id }) {
       <div className="doc-layout">
         <div className="stack">
           <div className="sheet">
-            <div className="doc-no">{po.po_no}</div>
             <div className="two-col">
               <DescList items={[['Supplier', <b key="s">{po.supplier}</b>], ['Pajak', <Badge key="p" tone={po.ppn ? 'info' : 'neutral'}>{po.ppn ? 'PPN' : 'Non-PPN'}</Badge>], ['Up', po.up_person], ['WA', po.supplier_phone], ['Email', po.supplier_email]]} />
               <DescList items={[['Tanggal', date(po.date)], ['Perkiraan siap', po.expected_date ? date(po.expected_date) : null], ['Dibuat oleh', po.created_by]]} />
@@ -623,7 +624,7 @@ export function PODoc({ id }) {
                         <td className="small">
                           {(r.items || []).map((x) => `${x.name}: ${num(x.qty)}${x.badQty ? ` (+${num(x.badQty)} rusak)` : ''}`).join(' · ')}
                         </td>
-                        <td>{r.by}</td>
+                        <td>{who(r.by)}</td>
                         <td>{doc?.file ? <a href={fileUrl(doc, doc.file)} target="_blank" rel="noreferrer">Lihat</a> : '-'}</td>
                       </tr>
                     );

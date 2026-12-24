@@ -73,6 +73,8 @@ export function PoChecklist({ po, folder }) {
   const hasInv = folder.invoices.length > 0;
   const hasFaktur = folder.invoices.some((i) => i.tax_invoice_no || i.tax_file);
   const lunas = hasInv && folder.remaining <= 0;
+  // hijau hanya bila barang lengkap / PO selesai, bukan sekadar invoice yang sudah datang terbayar
+  const settled = lunas && (full || po.state === 'selesai');
   const sinceSj = daysFromToday(folder.lastSj);
   return (
     <div className="checklist" aria-label="Kelengkapan map PO">
@@ -87,7 +89,7 @@ export function PoChecklist({ po, folder }) {
       />
       {/* faktur pajak hanya untuk PO PPN (PO lama sebelum ada centang PPN tetap ditampilkan) */}
       {(po.ppn || hasFaktur || !po.subtotal) && <Tick on={hasFaktur} label="Faktur pajak" detail={hasFaktur ? folder.invoices.map((i) => i.tax_invoice_no).filter(Boolean).join(', ') || 'ada foto' : 'belum ada'} />}
-      <Tick on={lunas} label="Lunas" detail={hasInv ? (lunas ? 'hutang selesai' : `sisa ${rp(folder.remaining)}`) : '-'} warn={hasInv && !lunas} />
+      <Tick on={settled} label="Lunas" detail={hasInv ? (lunas ? (settled ? 'hutang selesai' : 'invoice yang ada sudah dibayar') : `sisa ${rp(folder.remaining)}`) : '-'} warn={hasInv && !settled} />
     </div>
   );
 }

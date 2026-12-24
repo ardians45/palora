@@ -7,7 +7,7 @@ import { href, navigate } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, num, rp, today, waLink } from '../../lib/format';
 import { ORDER_STATUS, ORDER_STEPS, PO_STATUS, SJ_STATUS, CHANNEL_LABEL, dueTone, isOrderConfirmation, orderStepKey, sentOf, shipProgress } from '../../lib/status';
-import { Badge, Button, DescList, ErrorBox, Field, Input, LinkButton, Loading, PageHeader, Panel, Segmented, Select, StatusBadge, Steps } from '../../ui/core';
+import { Badge, Button, DescList, ErrorBox, Field, Input, LinkButton, Loading, PageHeader, Panel, Segmented, Select, StatusBadge, Steps, who } from '../../ui/core';
 import LineItems from '../../ui/LineItems';
 import Activity from '../../ui/Activity';
 import PaymentDialog, { ReasonDialog } from '../../ui/PaymentDialog';
@@ -125,7 +125,6 @@ export default function PesananDoc({ id }) {
       <div className="doc-layout">
         <div className="stack">
           <div className="sheet">
-            <div className="doc-no">{o.order_no}</div>
             {st === 'batal' && <div className="alert error mb-3">Dibatalkan: {o.cancel_reason}</div>}
             {o.release_approved && open && <div className="alert warn mb-3">Owner ({o.dp_override_by}) mengizinkan barang keluar sebelum lunas.</div>}
             {ship.partial && st !== 'batal' && (
@@ -197,7 +196,7 @@ export default function PesananDoc({ id }) {
                       <td>{date(p.date)}</td>
                       <td>{p.kind === 'refund' ? <Badge tone="warn">Dikembalikan</Badge> : p.method}</td>
                       <td>{p.note}</td>
-                      <td>{p.recorded_by}</td>
+                      <td>{who(p.recorded_by)}</td>
                       <td className={`right ${p.kind === 'refund' ? 'text-bad' : ''}`}>{p.kind === 'refund' ? `-${num(p.amount)}` : num(p.amount)}</td>
                       <td>{p.proof ? <a href={fileUrl(p, p.proof)} target="_blank" rel="noreferrer">Lihat</a> : ''}</td>
                     </tr>

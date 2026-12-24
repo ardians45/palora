@@ -6,7 +6,7 @@ import { navigate, replaceQuery, useRoute } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, daysFromToday, num, rp, waLink } from '../../lib/format';
 import { ORDER_STATUS, RECEIVABLE_FILTER, dueTone } from '../../lib/status';
-import { Badge, Button, Empty, Input, Kpi, PageHeader, Panel, Select, StatusBadge } from '../../ui/core';
+import { Badge, Button, Empty, Input, Kpi, PageHeader, Panel, Select, StatusBadge, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import PaymentDialog from '../../ui/PaymentDialog';
 
@@ -181,7 +181,7 @@ export function PiutangCustomer({ name }) {
               { key: 'ref_no', label: 'No. Nota', render: (p) => <span className="mono">{p.ref_no}</span> },
               { key: 'method', label: 'Metode' },
               { key: 'note', label: 'Keterangan' },
-              { key: 'recorded_by', label: 'Dicatat oleh' },
+              { key: 'recorded_by', label: 'Dicatat oleh', render: (p) => who(p.recorded_by) },
               { key: 'amount', label: 'Jumlah', align: 'right', render: (p) => num(p.amount), total: true },
             ]}
           />

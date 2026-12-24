@@ -127,7 +127,6 @@ test('Foto barang tampil di Stok, kartu stok, dan Kasir; nama varian sudah lengk
   await page.goto('/#/kasir');
   await page.getByLabel('Cari barang').fill('Smart Box SS - 800');
   await expect(page.locator('.pos-results .pos-item').first().locator('img.thumb')).toBeVisible();
-  // gambar benar-benar termuat
-  const ok = await page.locator('.pos-results img.thumb').first().evaluate((img) => img.complete && img.naturalWidth > 0);
-  expect(ok).toBe(true);
+  // gambar benar-benar termuat (thumbnail dibuat server saat pertama diminta, jadi ditunggu)
+  await expect.poll(() => page.locator('.pos-results img.thumb').first().evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });

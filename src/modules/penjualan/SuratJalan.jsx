@@ -80,7 +80,6 @@ export function SuratJalanDoc({ id }) {
       </div>
       <div className="doc-layout">
         <div className="sheet">
-          <div className="doc-no">{d.sj_no}</div>
           <div className="two-col">
             <DescList
               items={[

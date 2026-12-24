@@ -6,7 +6,7 @@ import { fileUrl, useRecord, useRecords, q } from '../../lib/data';
 import { href, navigate, replaceQuery, useRoute } from '../../lib/router';
 import { date, daysFromToday, dueDateFromTerms, num, rp, today } from '../../lib/format';
 import { dueTone, payableStatus } from '../../lib/status';
-import { Badge, Button, DescList, Empty, ErrorBox, Field, FilePick, Input, Kpi, Loading, MoneyInput, PageHeader, Panel, Select, Textarea } from '../../ui/core';
+import { Badge, Button, DescList, Empty, ErrorBox, Field, FilePick, Input, Kpi, Loading, MoneyInput, PageHeader, Panel, Select, Textarea, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import Activity from '../../ui/Activity';
 import PaymentDialog from '../../ui/PaymentDialog';
@@ -379,7 +379,7 @@ export function HutangDoc({ id }) {
                 { key: 'date', label: 'Tanggal', render: (p) => date(p.date) },
                 { key: 'method', label: 'Metode' },
                 { key: 'note', label: 'Keterangan' },
-                { key: 'recorded_by', label: 'Dicatat oleh' },
+                { key: 'recorded_by', label: 'Dicatat oleh', render: (p) => who(p.recorded_by) },
                 { key: 'amount', label: 'Jumlah', align: 'right', render: (p) => num(p.amount), total: true },
                 { key: 'proof', label: 'Bukti', render: (p) => (p.proof ? <a href={fileUrl(p, p.proof)} target="_blank" rel="noreferrer">Lihat</a> : '') },
               ]}

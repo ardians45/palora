@@ -8,7 +8,7 @@ import { parseReport } from '../../lib/importers';
 import { action, useRecords } from '../../lib/data';
 import { useSession } from '../../lib/session';
 import { dateTime, num, rp } from '../../lib/format';
-import { Button, Empty, Field, FilePick, PageHeader, Panel, Select } from '../../ui/core';
+import { Button, Empty, Field, FilePick, PageHeader, Panel, Select, who } from '../../ui/core';
 import DataTable from '../../ui/DataTable';
 import { ProductCombo } from '../../ui/LineItems';
 import { useToast } from '../../ui/feedback';
@@ -132,7 +132,7 @@ export default function Marketplace() {
                             <td className="mono">{u.sku}</td>
                             <td>{u.name}</td>
                             <td>
-                              <ProductCombo products={products} value={p ? `${p.code} · ${p.name}` : ''} onPick={(prod) => setMapping((m) => ({ ...m, [u.sku]: String(prod.code) }))} placeholder="Pilih barang..." />
+                              <ProductCombo products={products} value={p ? `${p.code} · ${p.name}` : ''} onPick={(prod) => setMapping((m) => ({ ...m, [u.sku]: String(prod.code) }))} placeholder="Pilih barang..." label={`Barang untuk SKU ${u.sku}`} />
                             </td>
                           </tr>
                         );
@@ -191,7 +191,7 @@ export default function Marketplace() {
               { key: 'order_count', label: 'Pesanan', align: 'right' },
               { key: 'item_count', label: 'Barang', align: 'right', render: (h) => num(h.item_count) },
               { key: 'total_amount', label: 'Nilai', align: 'right', render: (h) => rp(h.total_amount) },
-              { key: 'imported_by', label: 'Oleh' },
+              { key: 'imported_by', label: 'Oleh', render: (r) => who(r.imported_by) },
             ]}
           />
         </Panel>

@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Loader2, Paperclip, X } from 'lucide-react';
 import { href } from '../lib/router';
 import { num } from '../lib/format';
+import { ROLE_LABEL } from '../lib/status';
 
 export function Button({ variant, size, busy, icon: Icon, children, className = '', type = 'button', ...rest }) {
   const cls = ['btn', variant && `btn-${variant}`, size && `btn-${size}`, className].filter(Boolean).join(' ');
@@ -22,6 +23,17 @@ export function LinkButton({ to, query, variant, icon: Icon, children, className
     </a>
   );
 }
+
+/** Nama pelaku tanpa "(Peran)"; teks lengkap ada di title. Kosong -> '' supaya tabel menampilkan "-". */
+export const who = (v) => {
+  if (!v) return '';
+  const short = Object.values(ROLE_LABEL).reduce((s, role) => s.replace(` (${role})`, ''), String(v));
+  return (
+    <span className="nowrap" title={v}>
+      {short}
+    </span>
+  );
+};
 
 export const Badge = ({ tone = 'neutral', children }) => <span className={`badge ${tone}`}>{children}</span>;
 

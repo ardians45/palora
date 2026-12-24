@@ -7,7 +7,7 @@ import { fileUrl, useRecords } from '../../lib/data';
 import { navigate, replaceQuery, useRoute } from '../../lib/router';
 import { date, daysFromToday, num, today } from '../../lib/format';
 import { PO_STATUS, dueTone } from '../../lib/status';
-import { Badge, Button, Empty, Field, FilePick, Input, PageHeader, Select, StatusBadge, Tabs } from '../../ui/core';
+import { Badge, Button, Empty, Field, FilePick, Input, PageHeader, Select, StatusBadge, Tabs, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import DateRange from '../../ui/DateRange';
 import { Dialog, useToast } from '../../ui/feedback';
@@ -39,6 +39,8 @@ export default function Arsip() {
           sj: (po.receipts || []).length > 0 || related.some((d) => d.category === 'Surat Jalan'),
           sjPhoto: related.some((d) => d.category === 'Surat Jalan' && d.file),
           invoice: inv.length > 0 || related.some((d) => d.category === 'Invoice'),
+          // aturan sama dengan ceklis di POFolder: PO non-PPN tidak punya faktur (PO lama tanpa subtotal dianggap perlu)
+          needFaktur: po.ppn || !po.subtotal,
           faktur: inv.some((i) => i.tax_file || i.tax_invoice_no) || related.some((d) => d.category === 'Faktur Pajak'),
           lunas: inv.length > 0 && inv.every((i) => i.paid_amount >= i.total_amount),
           invoiceNos: inv.map((i) => i.invoice_no).join(', '),
@@ -55,7 +57,7 @@ export default function Arsip() {
     semua: () => true,
     invoice: (f) => f.sj && !f.invoice && f.state !== 'batal',
     hutang: (f) => f.invoice && !f.lunas,
-    lengkap: (f) => f.sj && f.invoice && f.faktur && f.lunas,
+    lengkap: (f) => f.sj && f.invoice && (f.faktur || !f.needFaktur) && f.lunas && f.state === 'selesai',
   };
   const ftab = query.f || 'semua';
   // tanggal: PO dibuat atau ada surat jalan masuk di rentang itu
@@ -117,7 +119,7 @@ export default function Arsip() {
             { key: 'po', label: 'PO', align: 'center', sortable: false, render: () => <Tick on label="PO" /> },
             { key: 'sj', label: 'Surat Jalan', align: 'center', value: (f) => (f.sj ? 1 : 0), render: (f) => <Tick on={f.sj} label="Surat jalan" /> },
             { key: 'invoice', label: 'Invoice', align: 'center', value: (f) => (f.invoice ? 1 : 0), render: (f) => <Tick on={f.invoice} label="Invoice" /> },
-            { key: 'faktur', label: 'Faktur', align: 'center', value: (f) => (f.faktur ? 1 : 0), render: (f) => <Tick on={f.faktur} label="Faktur" /> },
+            { key: 'faktur', label: 'Faktur', align: 'center', value: (f) => (f.faktur ? 1 : 0), render: (f) => (f.faktur || f.needFaktur ? <Tick on={f.faktur} label="Faktur" /> : <span className="small muted">Non-PPN</span>) },
             { key: 'lunas', label: 'Lunas', align: 'center', value: (f) => (f.lunas ? 1 : 0), render: (f) => <Tick on={f.lunas} label="Lunas" /> },
             { key: 'invoiceNos', label: 'No. Invoice', render: (f) => <span className="mono small">{f.invoiceNos}</span> },
             {
@@ -156,7 +158,7 @@ export default function Arsip() {
             { key: 'title', label: 'Judul' },
             { key: 'ref_no', label: 'No. Referensi', render: (d) => <span className="mono">{d.ref_no}</span> },
             { key: 'partner', label: 'Mitra' },
-            { key: 'uploaded_by', label: 'Oleh' },
+            { key: 'uploaded_by', label: 'Oleh', render: (d) => who(d.uploaded_by) },
             {
               key: 'file',
               label: 'File',

@@ -7,7 +7,7 @@ import { href, navigate, replaceQuery, useRoute } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, dateTime, num, numOrDash } from '../../lib/format';
 import { MOVEMENT_TYPE } from '../../lib/status';
-import { Badge, Button, DescList, Empty, ErrorBox, Input, LinkButton, Loading, PageHeader, Panel, Select, StatusBadge } from '../../ui/core';
+import { Badge, Button, DescList, Empty, ErrorBox, Input, LinkButton, Loading, PageHeader, Panel, Select, StatusBadge, who } from '../../ui/core';
 import DataTable, { matchText } from '../../ui/DataTable';
 import Activity from '../../ui/Activity';
 import { useConfirm, useToast } from '../../ui/feedback';
@@ -47,7 +47,7 @@ const movementColumns = (withProduct) => [
     render: (m) => <span className={m.qty < 0 ? 'text-bad' : 'text-ok'}>{m.qty > 0 ? `+${num(m.qty)}` : num(m.qty)}</span>,
   },
   { key: 'after_stock', label: 'Saldo', align: 'right', render: (m) => num(m.after_stock) },
-  { key: 'operator', label: 'Oleh', render: (m) => <span className="small">{m.operator}</span> },
+  { key: 'operator', label: 'Oleh', render: (m) => m.operator && <span className="small">{who(m.operator)}</span> },
 ];
 
 export default function StokCard({ id }) {

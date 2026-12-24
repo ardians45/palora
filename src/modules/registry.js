@@ -71,7 +71,7 @@ export const MODULES = [
     ],
   },
   { id: 'supplier', title: 'Supplier', icon: icons.supplier, roles: ALL, navOf: 'pelanggan' },
-  { id: 'aktivitas', title: 'Aktivitas', icon: icons.aktivitas, roles: ['owner'] },
+  { id: 'aktivitas', title: 'Aktivitas', icon: icons.aktivitas, roles: ['owner'], navOf: 'pengguna' },
   {
     id: 'pengguna',
     title: 'Pengguna',

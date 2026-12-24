@@ -434,7 +434,7 @@ export function wrapHtmlDocument({ title, docCode, version, moduleName, roleList
         </tr>
         <tr>
           <td class="label">Versi Dokumen</td>
-          <td class="val">${version} &bull; November 2026</td>
+          <td class="val">${version} &bull; Desember 2026</td>
         </tr>
         <tr>
           <td class="label">Klasifikasi</td>

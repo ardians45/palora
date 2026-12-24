@@ -1,5 +1,5 @@
 // Laporan per periode: omzet per saluran, kas masuk/keluar, piutang & hutang, barang terlaris, nilai stok.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useRecords } from '../../lib/data';
@@ -7,7 +7,9 @@ import { replaceQuery, useRoute } from '../../lib/router';
 import { useSession } from '../../lib/session';
 import { date, num, rp, today } from '../../lib/format';
 import { CHANNEL_LABEL, ORDER_COMMITTED, RECEIVABLE_FILTER, channelOf } from '../../lib/status';
-import { Button, Field, Input, Kpi, PageHeader, Panel, Select } from '../../ui/core';
+import { bucketSeries, cashIn, salesStats } from '../../lib/report';
+import { Button, Field, Input, Kpi, PageHeader, Panel, Segmented, Select } from '../../ui/core';
+import { BarChart, HBar } from '../../ui/Chart';
 import DataTable from '../../ui/DataTable';
 
 function presetRange(key) {
@@ -23,7 +25,9 @@ function presetRange(key) {
 
 export default function Laporan() {
   const { query } = useRoute();
-  const { products } = useSession();
+  const { products, productsLoading, productsError, reloadProducts } = useSession();
+  const [metric, setMetric] = useState('total');
+  const [topBy, setTopBy] = useState('qty');
   const preset = query.p || 'bulan';
   const [from, to] = preset === 'custom' ? [query.from || today(-30), query.to || today()] : presetRange(preset);
   const range = `date >= "${from}" && date <= "${to}"`;
@@ -34,61 +38,22 @@ export default function Laporan() {
   const invoices = useRecords('supplier_invoices', { filter: 'deleted = false' });
 
   const stats = useMemo(() => {
-    const byChannel = {};
-    const byDay = new Map();
-    const byProduct = new Map();
-    // laba kotor: hanya baris yang punya harga modal saat barang keluar (transaksi lama belum punya)
-    let hpp = 0;
-    let costed = 0;
-    let noCost = 0;
-    for (const o of orders.items) {
-      const ch = channelOf(o);
-      byChannel[ch] = (byChannel[ch] || 0) + o.total_amount;
-      const day = byDay.get(o.date) || { date: o.date, count: 0, total: 0, paid: 0, profit: 0 };
-      day.count++;
-      day.total += o.total_amount;
-      day.paid += o.paid_amount;
-      byDay.set(o.date, day);
-      for (const it of o.items || []) {
-        const k = String(it.productCode);
-        const p = byProduct.get(k) || { code: k, name: it.name, qty: 0, total: 0, profit: 0 };
-        p.qty += Number(it.qty) || 0;
-        p.total += Number(it.total) || 0;
-        if (it.cost > 0) {
-          const profit = (Number(it.total) || 0) - it.cost * (Number(it.qty) || 0);
-          hpp += it.cost * (Number(it.qty) || 0);
-          costed += Number(it.total) || 0;
-          p.profit += profit;
-          day.profit += profit;
-        } else noCost++;
-        byProduct.set(k, p);
-      }
-    }
-    // kas masuk bersih: pembayaran customer dikurangi dana retur yang dikembalikan
-    const cashIn =
-      payments.items.filter((p) => p.kind === 'customer').reduce((s, p) => s + p.amount, 0) -
-      payments.items.filter((p) => p.kind === 'refund').reduce((s, p) => s + p.amount, 0);
+    const sales = salesStats(orders.items);
     const cashOut = payments.items.filter((p) => p.kind === 'supplier').reduce((s, p) => s + p.amount, 0);
-    const omzet = orders.items.reduce((s, o) => s + o.total_amount, 0);
     const receivable = openOrders.items.reduce((s, o) => s + o.remaining_amount, 0);
     const payable = invoices.items.reduce((s, i) => s + Math.max(0, i.total_amount - i.paid_amount), 0);
     const stockValue = products.reduce((s, p) => s + p.stock * (p.buy_price || 0), 0);
-    return {
-      byChannel,
-      hpp,
-      gross: costed - hpp,
-      grossPct: costed > 0 ? Math.round(((costed - hpp) / costed) * 100) : 0,
-      noCost,
-      days: [...byDay.values()],
-      top: [...byProduct.values()].sort((a, b) => b.qty - a.qty).slice(0, 20),
-      cashIn,
-      cashOut,
-      omzet,
-      receivable,
-      payable,
-      stockValue,
-    };
+    return { ...sales, cashIn: cashIn(payments.items), cashOut, receivable, payable, stockValue };
   }, [orders.items, payments.items, openOrders.items, invoices.items, products]);
+  const top = useMemo(() => [...stats.products].sort((a, b) => b[topBy] - a[topBy]).slice(0, 20), [stats.products, topBy]);
+  const series = useMemo(() => bucketSeries(stats.days, from, to), [stats.days, from, to]);
+  const shownMetric = stats.hpp > 0 ? metric : 'total';
+
+  const sources = [orders, payments, openOrders, invoices, { error: productsError, reload: reloadProducts }];
+  const failed = sources.filter((x) => x.error);
+  // jangan tampilkan Rp 0 saat data belum ada atau gagal dimuat
+  const val = (source, text) => (source.error ? 'gagal dimuat' : source.loading && !source.items?.length ? '...' : text);
+  const stock = { error: productsError, loading: productsLoading, items: products };
 
   const exportExcel = () => {
     const wb = XLSX.utils.book_new();
@@ -116,7 +81,7 @@ export default function Laporan() {
       XLSX.utils.json_to_sheet(payments.items.map((p) => ({ Tanggal: p.date, Jenis: p.kind === 'customer' ? 'Masuk' : 'Keluar', Referensi: p.ref_no, Mitra: p.partner, Metode: p.method, Jumlah: p.amount }))),
       'Kas'
     );
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stats.top.map((t) => ({ Kode: t.code, 'Nama Barang': t.name, Qty: t.qty, Nilai: t.total }))), 'Terlaris');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(top.map((t) => ({ Kode: t.code, 'Nama Barang': t.name, Qty: t.qty, Nilai: t.total }))), 'Terlaris');
     XLSX.writeFile(wb, `Laporan Paletindo ${from} sd ${to}.xlsx`);
   };
 
@@ -154,47 +119,112 @@ export default function Laporan() {
           </>
         )}
       </div>
+      {failed.length > 0 && (
+        <div className="alert error mb-3" role="alert">
+          Sebagian data gagal dimuat, angka di halaman ini belum lengkap.{' '}
+          <Button size="sm" onClick={() => failed.forEach((x) => x.reload())}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
       <div className="kpis">
-        <Kpi label="Omzet (semua saluran)" value={rp(stats.omzet)} to={['penjualan']} />
-        <Kpi label={`Laba kotor (margin ${stats.grossPct}%)`} value={stats.hpp > 0 ? rp(stats.gross) : 'belum ada data'} tone={stats.gross < 0 ? 'bad' : stats.hpp > 0 ? 'ok' : undefined} />
-        <Kpi label="Kas masuk" value={rp(stats.cashIn)} />
-        <Kpi label="Kas keluar (bayar supplier)" value={rp(stats.cashOut)} />
-        <Kpi label="Piutang saat ini" value={rp(stats.receivable)} to={['piutang']} />
-        <Kpi label="Hutang saat ini" value={rp(stats.payable)} to={['hutang']} />
-        <Kpi label="Nilai stok (harga modal)" value={rp(stats.stockValue)} to={['stok']} />
+        <Kpi label="Omzet (semua saluran)" value={val(orders, rp(stats.omzet))} to={['penjualan']} />
+        <Kpi label={`Laba kotor (margin ${stats.grossPct}%)`} value={val(orders, stats.hpp > 0 ? rp(stats.gross) : 'belum ada data')} tone={stats.gross < 0 ? 'bad' : stats.hpp > 0 ? 'ok' : undefined} />
+        <Kpi label="Kas masuk" value={val(payments, rp(stats.cashIn))} />
+        <Kpi label="Kas keluar (bayar supplier)" value={val(payments, rp(stats.cashOut))} />
+        <Kpi label="Piutang saat ini" value={val(openOrders, rp(stats.receivable))} to={['piutang']} />
+        <Kpi label="Hutang saat ini" value={val(invoices, rp(stats.payable))} to={['hutang']} />
+        <Kpi label="Nilai stok (harga modal)" value={val(stock, rp(stats.stockValue))} to={['stok']} />
       </div>
       <p className="small muted mb-3">
         Laba kotor = nilai jual dikurangi harga modal saat barang keluar (HPP {rp(stats.hpp)}), sebelum biaya operasional dan pajak.
         {stats.noCost > 0 && ` ${num(stats.noCost)} baris penjualan lama belum punya data harga modal dan tidak ikut dihitung.`}
       </p>
-      <div className="two-col">
-        <Panel title="Omzet per saluran" bodyClass="">
-          <table className="dt">
-            <tbody>
-              {['pesanan', 'kasir', 'marketplace'].map((ch) => (
-                <tr key={ch}>
-                  <td>
-                    {CHANNEL_LABEL[ch]} <span className="small muted">({ch === 'marketplace' ? 'online' : 'offline'})</span>
-                  </td>
-                  <td className="right">{num(stats.byChannel[ch] || 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>Total</td>
-                <td className="right">{num(stats.omzet)}</td>
-              </tr>
-            </tfoot>
-          </table>
+      <div className="mb-3">
+        <Panel
+          title="Tren penjualan"
+          actions={
+            <div className="seg" role="radiogroup" aria-label="Nilai grafik">
+              <button type="button" role="radio" aria-checked={shownMetric === 'total'} className={shownMetric === 'total' ? 'on' : ''} onClick={() => setMetric('total')}>
+                Omzet
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={shownMetric === 'profit'}
+                className={shownMetric === 'profit' ? 'on' : ''}
+                onClick={() => setMetric('profit')}
+                disabled={!(stats.hpp > 0)}
+                title={stats.hpp > 0 ? undefined : 'Belum ada penjualan dengan data harga modal di periode ini'}
+              >
+                Laba kotor
+              </button>
+            </div>
+          }
+        >
+          {orders.error ? (
+            <p className="muted small">Grafik gagal dimuat.</p>
+          ) : orders.loading && orders.items.length === 0 ? (
+            <p className="muted small">Memuat...</p>
+          ) : (
+            <BarChart data={series} value={(d) => d[shownMetric]} format={rp} name={shownMetric === 'profit' ? 'Laba kotor' : 'Omzet'} />
+          )}
         </Panel>
-        <Panel title="Barang terlaris" bodyClass="">
+      </div>
+      <div className="two-col">
+        <Panel title="Omzet per saluran">
+          {orders.error || (orders.loading && orders.items.length === 0) ? (
+            <p className="muted small">{val(orders, '')}</p>
+          ) : (
+            <>
+              <HBar
+                format={rp}
+                total={stats.omzet}
+                rows={['pesanan', 'kasir', 'marketplace'].map((ch) => ({
+                  key: ch,
+                  label: `${CHANNEL_LABEL[ch]} (${ch === 'marketplace' ? 'online' : 'offline'})`,
+                  value: stats.byChannel[ch] || 0,
+                }))}
+              />
+              <div className="hbar-total">
+                <span>Total</span>
+                <span className="num">{rp(stats.omzet)}</span>
+              </div>
+            </>
+          )}
+        </Panel>
+        <Panel
+          title="Barang terlaris"
+          bodyClass=""
+          actions={
+            <Segmented
+              value={topBy}
+              onChange={setTopBy}
+              options={[
+                { value: 'qty', label: 'Qty' },
+                { value: 'total', label: 'Nilai' },
+                { value: 'profit', label: 'Laba' },
+              ]}
+            />
+          }
+        >
+          {top.length > 0 && (
+            <div className="panel-body">
+              <HBar
+                format={topBy === 'qty' ? num : rp}
+                total={stats.products.reduce((s, p) => s + Math.max(0, p[topBy]), 0)}
+                rows={top.slice(0, 5).map((p) => ({ key: p.code, label: p.name, value: p[topBy] }))}
+              />
+            </div>
+          )}
           <DataTable
             autoHeight
             pageSize={10}
-            rows={stats.top}
+            rows={top}
             rowKey={(t) => t.code}
             loading={orders.loading}
+            error={orders.error}
+            onRetry={orders.reload}
             columns={[
               { key: 'code', label: 'Kode', render: (t) => <span className="mono">{t.code}</span> },
               { key: 'name', label: 'Nama Barang' },
@@ -212,6 +242,8 @@ export default function Laporan() {
             rows={stats.days}
             rowKey={(d) => d.date}
             loading={orders.loading}
+            error={orders.error}
+            onRetry={orders.reload}
             initialSort={{ key: 'date', dir: -1 }}
             columns={[
               { key: 'date', label: 'Tanggal', render: (d) => date(d.date) },

@@ -77,6 +77,18 @@
 .sign-name { font-weight: 600; }
 .print-foot { margin-top: 8px; font-size: 8.5pt; color: #444; }
 
+/* pratinjau di HP: kertas diperkecil, hasil cetak/PDF tidak berubah */
+@media screen and (max-width: 640px) {
+  .print-root { padding: 64px 8px 24px; }
+  .paper { zoom: 0.55; }
+  .print-toolbar { padding: 0 8px; gap: 8px; }
+  .print-toolbar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+  .print-toolbar .actions { flex-wrap: nowrap; }
+}
+@media screen and (max-width: 480px) { .paper { zoom: 0.47; } }
+@media screen and (max-width: 385px) { .paper { zoom: 0.43; } }
+@media screen and (max-width: 345px) { .paper { zoom: 0.38; } }
+
 @page { size: A4 portrait; margin: 0; }
 @page sj { size: A5 landscape; margin: 0; }
 

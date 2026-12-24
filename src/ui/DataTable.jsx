@@ -60,10 +60,8 @@ export default function DataTable({
     setSort((s) => (!s || s.key !== col.key ? { key: col.key, dir: 1 } : s.dir === 1 ? { key: col.key, dir: -1 } : null));
   };
 
-  const cell = (col, row) => {
-    const v = col.render ? col.render(row) : getVal(col, row);
-    return v === undefined || v === null || v === '' ? <span className="muted">-</span> : v;
-  };
+  // di HP (mode kartu): kolom pertama selain foto jadi judul, sel kosong disembunyikan
+  const titleKey = columns.find((c) => c.cellClass !== 'photo-cell')?.key;
 
   const renderRow = (row) => (
     <tr
@@ -73,11 +71,15 @@ export default function DataTable({
       tabIndex={onRowClick ? 0 : undefined}
       onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(row) : undefined}
     >
-      {columns.map((c) => (
-        <td key={c.key} data-label={c.label} className={[c.align, c.cellClass].filter(Boolean).join(' ')}>
-          {cell(c, row)}
-        </td>
-      ))}
+      {columns.map((c) => {
+        const v = c.render ? c.render(row) : getVal(c, row);
+        const blank = v === undefined || v === null || v === '';
+        return (
+          <td key={c.key} data-label={c.label} className={[c.align, c.cellClass, c.key === titleKey && 'dt-title', (blank || v === '-') && 'dt-empty'].filter(Boolean).join(' ')}>
+            {blank ? <span className="muted">-</span> : v}
+          </td>
+        );
+      })}
     </tr>
   );
 

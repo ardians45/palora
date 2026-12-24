@@ -47,12 +47,12 @@ export default function PesananList() {
       value: (o) => (isOnline(o) ? `online ${o.store}` : `offline ${o.channel}`),
       render: (o) =>
         isOnline(o) ? (
-          <span className="row">
+          <span className="row nowrap">
             <Badge tone="info">Online</Badge>
             <span className="small muted">{o.store || 'Marketplace'}</span>
           </span>
         ) : (
-          <span className="row">
+          <span className="row nowrap">
             <Badge tone="neutral">Offline</Badge>
             <span className="small muted">{CHANNEL_LABEL[o.channel] || 'Pesanan'}</span>
           </span>
@@ -81,7 +81,7 @@ export default function PesananList() {
       key: 'status',
       label: 'Status',
       render: (o) => (
-        <span className="row">
+        <span className="row nowrap">
           <StatusBadge map={ORDER_STATUS} value={o.status} />
           {o.release_approved && ['baru', 'dp'].includes(o.status) && <Badge tone="warn">Izin Owner</Badge>}
           {o.status !== 'batal' && shipProgress(o).partial && <Badge tone="info">Keluar sebagian</Badge>}

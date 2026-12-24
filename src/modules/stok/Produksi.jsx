@@ -237,7 +237,6 @@ export function ProduksiDoc({ id }) {
       {batal && <div className="alert error mb-3">Batch dibatalkan: {b.cancel_reason}. Stok sudah ditarik kembali.</div>}
       <div className="doc-layout">
         <div className="sheet stack">
-          <div className="doc-no">{b.batch_no}</div>
           <div className="two-col">
             <DescList
               items={[

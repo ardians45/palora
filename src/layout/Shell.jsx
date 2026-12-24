@@ -1,5 +1,5 @@
 // Kerangka halaman modul: topbar (logo PALORA = ke menu utama, nama modul, sub-menu, user).
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyRound, LogOut } from 'lucide-react';
 import { pb } from '../lib/pb';
 import { href } from '../lib/router';
@@ -71,6 +71,14 @@ export function Topbar({ moduleId, path }) {
     .filter((t) => current === t || current.startsWith(`${t}/`))
     .sort((a, b) => b.length - a.length)[0];
 
+  // di HP menu bisa digeser: pastikan menu aktif terlihat
+  const navRef = useRef(null);
+  useEffect(() => {
+    const menu = navRef.current;
+    const a = menu?.querySelector('.active');
+    if (a) menu.scrollLeft += a.getBoundingClientRect().left - menu.getBoundingClientRect().left - (menu.clientWidth - a.offsetWidth) / 2;
+  }, [activeTo, moduleId]);
+
   return (
     <header className="topbar">
       <a className="topbar-home" href="#/" title="Menu utama">
@@ -81,7 +89,7 @@ export function Topbar({ moduleId, path }) {
         <>
           <span className="topbar-sep" />
           <span className="topbar-module">{title}</span>
-          <nav className="topbar-nav" aria-label="Menu modul">
+          <nav ref={navRef} className="topbar-nav" aria-label="Menu modul">
             {nav.map((n) => (
               <a key={n.label} href={href(n.to)} className={n.to.join('/') === activeTo ? 'active' : ''}>
                 {n.label}

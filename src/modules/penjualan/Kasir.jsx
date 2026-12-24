@@ -162,7 +162,7 @@ export default function Kasir() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Penjualan', to: ['penjualan'] }, { label: 'Kasir' }]} title="Kasir" sub="Klik barang atau ketik lalu Enter · F9 bayar · F2 cari" />
+      <PageHeader crumbs={[{ label: 'Penjualan', to: ['penjualan'] }, { label: 'Kasir' }]} title="Kasir" sub={<>Klik barang atau ketik lalu Enter<span className="kbd-hint"> · F9 bayar · F2 cari</span></>} />
       <div className="pos">
         <section className="pos-left" aria-label="Pilih barang">
           <div className="pos-search">
@@ -357,7 +357,7 @@ export default function Kasir() {
               </div>
             )}
             <Button variant="primary" size="lg" className="pos-pay-btn" busy={busy} onClick={pay} disabled={cart.length === 0}>
-              Bayar {rp(total)} (F9)
+              Bayar {rp(total)}<span className="kbd-hint">(F9)</span>
             </Button>
           </div>
         </aside>

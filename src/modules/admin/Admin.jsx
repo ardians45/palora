@@ -39,7 +39,15 @@ const ACTION_LABEL = {
   stock: 'Stok',
   import: 'Import',
   delete: 'Hapus',
+  print: 'Cetak',
+  return: 'Retur',
+  close_short: 'Tutup PO',
+  cost_update: 'Harga modal',
 };
+
+// nomor / nama dokumen yang ikut tersimpan di perubahan (lengkap pada catatan "Buat")
+const NAME_FIELDS = ['po_no', 'order_no', 'sj_no', 'invoice_no', 'batch_no', 'batch', 'title', 'name'];
+const docName = (a) => NAME_FIELDS.map((k) => a.changes?.[k]?.to).find(Boolean);
 
 export function Aktivitas() {
   const { query } = useRoute();
@@ -58,7 +66,9 @@ export function Aktivitas() {
     limit: 1000,
   });
   const people = useMemo(() => [...new Set(items.map((a) => a.actor_name))].sort(), [items]);
-  const rows = items.filter((a) => (!who || a.actor_name === who) && matchText(a, search, ['actor_name', 'record_uid', (a) => describeChanges(a.changes)]));
+  const names = new Map(items.filter(docName).map((a) => [a.record_id, docName(a)]));
+  const dataName = (a) => names.get(a.record_id) || a.record_uid;
+  const rows = items.filter((a) => (!who || a.actor_name === who) && matchText(a, search, ['actor_name', 'record_uid', dataName, (a) => describeChanges(a.changes)]));
 
   return (
     <>
@@ -94,7 +104,7 @@ export function Aktivitas() {
           { key: 'actor_name', label: 'Pengguna' },
           { key: 'collection_name', label: 'Modul', render: (a) => COLL_LABEL[a.collection_name] || a.collection_name },
           { key: 'action', label: 'Aksi', render: (a) => <Badge>{ACTION_LABEL[a.action] || a.action}</Badge> },
-          { key: 'record_uid', label: 'Data', render: (a) => <span className="mono small">{a.record_uid}</span> },
+          { key: 'record_uid', label: 'Data', value: dataName, render: (a) => dataName(a) && <span className="mono small" title={a.record_uid}>{dataName(a)}</span> },
           { key: 'changes', label: 'Perubahan', sortable: false, render: (a) => <span className="small">{describeChanges(a.changes)}</span> },
         ]}
       />
@@ -133,6 +143,7 @@ export function Pengguna() {
         ]}
       />
       <Panel title="Hak akses per role">
+        <div className="table-wrap auto-h">
         <table className="dt">
           <thead>
             <tr>
@@ -165,6 +176,7 @@ export function Pengguna() {
             ))}
           </tbody>
         </table>
+        </div>
       </Panel>
       {edit && <UserDialog record={edit.id ? edit : null} preset={edit} selfId={user.id} onClose={() => setEdit(null)} />}
     </>
